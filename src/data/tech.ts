@@ -6,7 +6,7 @@ import {
   siKubernetes, siHelm, siRedis, siRabbitmq, siApachekafka, siNginx,
   siGrafana, siPrometheus, siGithubactions, siIstio, siVault, siAnsible,
   siGraphql, siFastapi, siGit, siCloudflare, siOpentelemetry,
-  siMysql, siDatadog, siSplunk, siGnubash,
+  siMysql, siDatadog, siSplunk, siGnubash, siTrivy,
 } from 'simple-icons';
 
 export interface TechDef {
@@ -120,6 +120,7 @@ export const TECH: Record<string, TechDef> = {
   'iot': ic(siMqtt, { label: 'IoT' }),
   'esp32': ic(siMqtt, { label: 'ESP32' }),
   'networking': { label: 'Networking', path: CLOUD, hex: '#14B8A6' },
+  'trivy': ic(siTrivy, { hexDark: '#4FC3E8' }),
 };
 
 export function getTech(name: string): TechDef | undefined {

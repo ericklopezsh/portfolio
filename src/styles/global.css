@@ -21,6 +21,10 @@
   --accent-2: #235b68;
   --accent-3: #587a45;
   --shadow: 0 24px 70px -38px rgba(35, 30, 22, 0.45);
+  --sev-critical: #b3261e;
+  --sev-high: #c26a12;
+  --sev-ok: #3f7a3a;
+  --blueprint: color-mix(in srgb, var(--accent-2) 55%, var(--border));
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --sans: Georgia, "Times New Roman", ui-serif, serif;
   --serif: Georgia, "Times New Roman", ui-serif, serif;
@@ -39,6 +43,10 @@
   --accent-2: #6fb2c0;
   --accent-3: #9cbf7d;
   --shadow: 0 28px 80px -42px rgba(0, 0, 0, 0.9);
+  --sev-critical: #f2867e;
+  --sev-high: #f0a957;
+  --sev-ok: #8fcf86;
+  --blueprint: color-mix(in srgb, var(--accent-2) 55%, var(--border));
 }
 
 * {
@@ -72,12 +80,17 @@ body::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.38;
+  opacity: 0.55;
+  /* Blueprint grid: 24px minor cells, every 5th line (120px) stronger. */
   background-image:
-    linear-gradient(color-mix(in srgb, var(--border) 52%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--border) 52%, transparent) 1px, transparent 1px);
-  background-size: 42px 42px;
+    linear-gradient(color-mix(in srgb, var(--blueprint) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--blueprint) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--blueprint) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--blueprint) 12%, transparent) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: -1px -1px;
   mask-image: linear-gradient(to bottom, #000, transparent 78%);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 78%);
 }
 
 body::after {
@@ -234,6 +247,123 @@ button {
 
 .scene-node {
   transform-style: preserve-3d;
+}
+
+/* ---------- Blueprint utilities (shared) ---------- */
+
+.sec-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.sec-eyebrow::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 3.5rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.crosshair-corners {
+  position: relative;
+}
+
+.crosshair-corners::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  --cc: var(--strong);
+  background:
+    linear-gradient(var(--cc), var(--cc)) left 0 top 6px / 13px 1px no-repeat,
+    linear-gradient(var(--cc), var(--cc)) left 6px top 0 / 1px 13px no-repeat,
+    linear-gradient(var(--cc), var(--cc)) right 0 top 6px / 13px 1px no-repeat,
+    linear-gradient(var(--cc), var(--cc)) right 6px top 0 / 1px 13px no-repeat,
+    linear-gradient(var(--cc), var(--cc)) left 0 bottom 6px / 13px 1px no-repeat,
+    linear-gradient(var(--cc), var(--cc)) left 6px bottom 0 / 1px 13px no-repeat,
+    linear-gradient(var(--cc), var(--cc)) right 0 bottom 6px / 13px 1px no-repeat,
+    linear-gradient(var(--cc), var(--cc)) right 6px bottom 0 / 1px 13px no-repeat;
+}
+
+.chip-sev-critical,
+.chip-sev-high,
+.chip-sev-ok {
+  --sev: var(--sev-ok);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--sev) 45%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--sev) 9%, transparent);
+  padding: 0.15rem 0.5rem;
+  color: var(--sev);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.chip-sev-critical::before,
+.chip-sev-high::before,
+.chip-sev-ok::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.chip-sev-critical { --sev: var(--sev-critical); }
+.chip-sev-high { --sev: var(--sev-high); }
+.chip-sev-ok { --sev: var(--sev-ok); }
+
+/* Defense-in-depth layer slabs (§02) */
+.layer-slab {
+  position: relative;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow:
+    6px 6px 0 -1px color-mix(in srgb, var(--panel-2) 90%, transparent),
+    6px 6px 0 0 var(--border);
+  transform-origin: 50% 0%;
+}
+
+.layer-slab::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: 3px;
+  background: var(--accent);
+  opacity: var(--layer-strength, 0.6);
+}
+
+@media (min-width: 768px) {
+  .layer-slab {
+    margin-left: calc((4 - var(--layer-i, 0)) * 1.5rem);
+  }
+}
+
+.build-line a {
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+
+.build-line a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

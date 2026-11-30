@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CertificationsSection } from '../components/CertificationsSection';
 import { ExperienceSection } from '../components/ExperienceSection';
 import { FeaturedProjectsCarousel } from '../components/FeaturedProjectsCarousel';
+import { HeroArchitecture, RedactedText } from '../components/HeroArchitecture';
 import { SpecialtyScroll } from '../components/SpecialtyScroll';
 import { StackBand } from '../components/StackBand';
 import { TechIcon } from '../components/TechIcon';
@@ -18,6 +19,11 @@ const heroTools = [
   'Java', 'Go', 'Python', 'SQL', 'Docker', 'Kubernetes', 'Terraform',
   'AWS', 'Azure', 'GCP', 'Prometheus', 'Grafana', 'Datadog',
 ];
+
+const heroPrinciple: Record<Lang, string> = {
+  en: 'Security is designed into the architecture, not bolted on.',
+  es: 'La seguridad se diseña en la arquitectura, no se añade al final.',
+};
 
 export function HomePage({ projects, experiences, certifications, lang }: { projects: Project[]; experiences: Experience[]; certifications: Certification[]; lang: Lang }) {
   const root = useRef<HTMLDivElement>(null);
@@ -117,56 +123,64 @@ export function HomePage({ projects, experiences, certifications, lang }: { proj
   return (
     <div ref={root}>
       <section id="inicio" className="container section-screen relative overflow-hidden pb-14 pt-8">
-        <div className="pointer-events-none absolute right-[-12%] top-[8%] hidden h-[68vh] w-[58vw] opacity-55 lg:block" aria-hidden="true">
-          <img src="/images/hero-background.png" alt="" className="h-full w-full object-contain" />
-        </div>
-
-        <div className="relative z-10 max-w-5xl">
-          <p data-hero className="mb-6 font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">Backend / Cloud Infrastructure / Distributed Systems / Operations</p>
+        <div className="relative z-10">
+          <p data-hero className="mb-6 font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">Cloud Security / DevSecOps / Platform Architecture / Operations</p>
           <h1 className="font-serif text-[clamp(3rem,8.2vw,7.2rem)] leading-[0.88] tracking-normal" aria-label={site.fullName}>
             <span data-name-char className="inline-block max-w-full whitespace-nowrap align-bottom">{site.fullName}</span>
           </h1>
-          <p data-hero className="mt-7 max-w-3xl text-lg leading-relaxed text-[var(--muted)] md:text-xl">
-            {ui[lang].heroBio}
-          </p>
-          
-          <div data-hero className="mt-8 max-w-xl overflow-hidden py-1">
-            <div className="tool-marquee flex w-max gap-2">
-              {[...heroTools, ...heroTools].map((item, index) => (
-                <span
-                  key={`${item}-${index}`}
-                  onMouseEnter={(event) => showToolTip(item, event.currentTarget)}
-                  onMouseMove={(event) => showToolTip(item, event.currentTarget)}
-                  onMouseLeave={() => setToolTip(null)}
-                  onFocus={(event) => showToolTip(item, event.currentTarget)}
-                  onBlur={() => setToolTip(null)}
-                >
-                  <TechIcon name={item} size="hero" tone="mono" framed={false} />
-                </span>
-              ))}
+        </div>
+
+        <div className="relative z-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] lg:gap-12">
+          <div className="min-w-0">
+            <p data-hero className="mt-7 max-w-3xl text-lg leading-relaxed text-[var(--muted)] md:text-xl">
+              {ui[lang].heroBio}
+            </p>
+            <div data-hero>
+              <RedactedText text={heroPrinciple[lang]} className="mt-5 max-w-2xl text-sm leading-relaxed text-[var(--text)] md:text-base" />
+            </div>
+
+            <div data-hero className="mt-8 max-w-xl overflow-hidden py-1">
+              <div className="tool-marquee flex w-max gap-2">
+                {[...heroTools, ...heroTools].map((item, index) => (
+                  <span
+                    key={`${item}-${index}`}
+                    onMouseEnter={(event) => showToolTip(item, event.currentTarget)}
+                    onMouseMove={(event) => showToolTip(item, event.currentTarget)}
+                    onMouseLeave={() => setToolTip(null)}
+                    onFocus={(event) => showToolTip(item, event.currentTarget)}
+                    onBlur={() => setToolTip(null)}
+                  >
+                    <TechIcon name={item} size="hero" tone="mono" framed={false} />
+                  </span>
+                ))}
+              </div>
+            </div>
+            {toolTip && (
+              <span
+                className="pointer-events-none fixed z-[100] -translate-x-1/2 -translate-y-full rounded-md border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] shadow-lg"
+                style={{ left: toolTip.x, top: toolTip.y, borderColor: 'var(--border)', background: 'var(--panel)', color: 'var(--text)' }}
+              >
+                {toolTip.name}
+              </span>
+            )}
+            <div data-hero className="mt-10 flex flex-wrap items-center gap-3">
+              <a href="#proyectos" className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-3 font-medium text-white transition hover:-translate-y-0.5">
+                {ui[lang].viewProjects} <ArrowRight size={18} />
+              </a>
+              <a href={`mailto:${site.email}`} className="inline-flex items-center gap-2 rounded-lg border px-4 py-3 font-medium text-[var(--text)] transition hover:bg-[var(--panel-2)]" style={{ borderColor: 'var(--border)' }}>
+                <Mail size={18} /> {ui[lang].contact}
+              </a>
+              <a href={site.socials.github} target="_blank" rel="noreferrer" className="grid h-12 w-12 place-items-center rounded-lg border text-[var(--muted)] hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} title="GitHub">
+                <Github size={18} />
+              </a>
+              <a href={site.socials.linkedin} target="_blank" rel="noreferrer" className="grid h-12 w-12 place-items-center rounded-lg border text-[var(--muted)] hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} title="LinkedIn">
+                <Linkedin size={18} />
+              </a>
             </div>
           </div>
-          {toolTip && (
-            <span
-              className="pointer-events-none fixed z-[100] -translate-x-1/2 -translate-y-full rounded-md border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] shadow-lg"
-              style={{ left: toolTip.x, top: toolTip.y, borderColor: 'var(--border)', background: 'var(--panel)', color: 'var(--text)' }}
-            >
-              {toolTip.name}
-            </span>
-          )}
-          <div data-hero className="mt-10 flex flex-wrap items-center gap-3">
-            <a href="#proyectos" className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-3 font-medium text-white transition hover:-translate-y-0.5">
-              {ui[lang].viewProjects} <ArrowRight size={18} />
-            </a>
-            <a href={`mailto:${site.email}`} className="inline-flex items-center gap-2 rounded-lg border px-4 py-3 font-medium text-[var(--text)] transition hover:bg-[var(--panel-2)]" style={{ borderColor: 'var(--border)' }}>
-              <Mail size={18} /> {ui[lang].contact}
-            </a>
-            <a href={site.socials.github} target="_blank" rel="noreferrer" className="grid h-12 w-12 place-items-center rounded-lg border text-[var(--muted)] hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} title="GitHub">
-              <Github size={18} />
-            </a>
-            <a href={site.socials.linkedin} target="_blank" rel="noreferrer" className="grid h-12 w-12 place-items-center rounded-lg border text-[var(--muted)] hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} title="LinkedIn">
-              <Linkedin size={18} />
-            </a>
+
+          <div data-hero className="min-w-0 lg:mt-7">
+            <HeroArchitecture lang={lang} />
           </div>
         </div>
       </section>

@@ -1,0 +1,103 @@
+/* Experience audit log + credential cards (owned by ExperienceSection / CertificationsSection) */
+
+.ops-log {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.ops-log::before {
+  content: '';
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  left: 0.3rem;
+  width: 1px;
+  background: var(--blueprint);
+}
+
+.ops-log__node {
+  position: absolute;
+  top: 0.35rem;
+  left: -1.75rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+}
+
+.ops-log__entry:first-child .ops-log__node {
+  background: var(--accent);
+}
+
+.ops-log__body ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ops-log__body li {
+  position: relative;
+  padding-left: 1.1rem;
+  margin-top: 0.55rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.ops-log__body li::before {
+  content: '\203A';
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--mono);
+  color: var(--faint);
+}
+
+.ops-log__body p {
+  margin-top: 0.55rem;
+  color: var(--muted);
+}
+
+.cred-card {
+  position: relative;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.cred-card:hover {
+  border-color: var(--strong);
+}
+
+.cred-card--roadmap {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--sev-high) 55%, var(--border));
+  background: transparent;
+}
+
+.cred-card--roadmap:hover {
+  border-color: var(--sev-high);
+}
+
+.cred-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  padding: 0.1rem 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cred-chip--status {
+  border-color: var(--sev-high);
+  color: var(--sev-high);
+  letter-spacing: 0.14em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cred-card {
+    transition: none;
+  }
+}

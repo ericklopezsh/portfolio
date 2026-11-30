@@ -1,10 +1,12 @@
 import gsap from 'gsap';
-import { ArrowLeft, ArrowRight, ExternalLink, Github } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink, Github, Gitlab } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { projectDescription, ui, type Lang } from '../data/i18n';
 import type { Project } from '../lib/content';
 import { formatDate } from '../lib/text';
+import { ArchitectureSketch } from './ArchitectureSketch';
 import { TechIcon } from './TechIcon';
+import '../styles/case-file.css';
 
 const DURATION = 5.5;
 
@@ -18,6 +20,135 @@ interface FeaturedProjectsCarouselProps {
   pageMode?: boolean;
   lang?: Lang;
 }
+
+/* ---------- case-file derivations (tag-driven, deliberately simple) ---------- */
+
+type CaseStatus = 'hardened' | 'shipped' | 'in-progress';
+
+const HARDENED_TAGS = ['aws', 'terraform', 'kubernetes', 'cognito'];
+
+function caseStatus(project: Project): CaseStatus {
+  const inDevelopment = project.date.getTime() > Date.now() || /in-development|in development/i.test(project.html);
+  if (inDevelopment) return 'in-progress';
+  return project.tags.some((tag) => HARDENED_TAGS.includes(tag.toLowerCase())) ? 'hardened' : 'shipped';
+}
+
+const STATUS_LABEL: Record<CaseStatus, string> = {
+  hardened: 'HARDENED',
+  shipped: 'SHIPPED',
+  'in-progress': 'IN PROGRESS',
+};
+
+function caseSurface(project: Project) {
+  const tags = project.tags.map((tag) => tag.toLowerCase());
+  const any = (...names: string[]) => names.some((name) => tags.includes(name));
+  if (any('mqtt', 'iot', 'esp32')) return 'device ↔ cloud';
+  if (any('cli', 'tui')) return 'local workstation';
+  if (any('lambda', 'api gateway', 'cloudfront')) return 'public API';
+  if (any('kubernetes', 'networking')) return 'lab network';
+  return 'web app';
+}
+
+const shortTitle = (title: string) => title.split(/\s+-\s+/)[0];
+const caseId = (index: number) => `CASE-${String(index + 1).padStart(3, '0')}`;
+
+const META_LABELS: Record<Lang, { scope: string; surface: string; stack: string; links: string; fig: string; noLinks: string }> = {
+  en: { scope: 'Scope', surface: 'Surface', stack: 'Stack', links: 'Links', fig: 'FIG.1 · topology (tag-derived)', noLinks: 'private' },
+  es: { scope: 'Alcance', surface: 'Superficie', stack: 'Stack', links: 'Enlaces', fig: 'FIG.1 · topologia (por tags)', noLinks: 'privado' },
+};
+
+function CaseMarks() {
+  return (
+    <>
+      <span className="case-mark tl" aria-hidden="true" />
+      <span className="case-mark tr" aria-hidden="true" />
+      <span className="case-mark bl" aria-hidden="true" />
+      <span className="case-mark br" aria-hidden="true" />
+    </>
+  );
+}
+
+function CaseBand({ project, index, className = '' }: { project: Project; index: number; className?: string }) {
+  const status = caseStatus(project);
+  return (
+    <p className={`case-band flex items-center gap-2 truncate pb-2 text-[10px] ${className}`}>
+      <span className="text-[var(--text)]">{caseId(index)}</span>
+      <span aria-hidden="true">·</span>
+      <span className="min-w-0 truncate">{shortTitle(project.title)}</span>
+      <span aria-hidden="true">·</span>
+      <span className="case-status shrink-0" data-status={status}>STATUS: {STATUS_LABEL[status]}</span>
+    </p>
+  );
+}
+
+function CaseLinks({ project, lang, size = 'sm' }: { project: Project; lang: Lang; size?: 'sm' | 'md' }) {
+  const box = size === 'md' ? 'h-11 w-11' : 'h-7 w-7';
+  const icon = size === 'md' ? 17 : 14;
+  if (!project.github && !project.gitlab && !project.demo) {
+    return <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--faint)]">{META_LABELS[lang].noLinks}</span>;
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      {project.github && (
+        <a href={project.github} target="_blank" rel="noreferrer" className={`pointer-events-auto grid ${box} place-items-center rounded-md border text-[var(--muted)] transition hover:text-[var(--accent)]`} style={{ borderColor: 'var(--border)' }} title="GitHub" aria-label={`${project.title} on GitHub`}>
+          <Github size={icon} />
+        </a>
+      )}
+      {project.gitlab && (
+        <a href={project.gitlab} target="_blank" rel="noreferrer" className={`pointer-events-auto grid ${box} place-items-center rounded-md border text-[var(--muted)] transition hover:text-[var(--accent)]`} style={{ borderColor: 'var(--border)' }} title="GitLab" aria-label={`${project.title} on GitLab`}>
+          <Gitlab size={icon} />
+        </a>
+      )}
+      {project.demo && (
+        <a href={project.demo} target="_blank" rel="noreferrer" className={`pointer-events-auto grid ${box} place-items-center rounded-md border text-[var(--muted)] transition hover:text-[var(--accent)]`} style={{ borderColor: 'var(--border)' }} title="Demo" aria-label={`${project.title} live demo`}>
+          <ExternalLink size={icon} />
+        </a>
+      )}
+    </span>
+  );
+}
+
+function CaseMeta({ project, lang, compact = false }: { project: Project; lang: Lang; compact?: boolean }) {
+  const labels = META_LABELS[lang];
+  return (
+    <dl className="case-meta text-sm">
+      <dt>{labels.scope}</dt>
+      <dd className={`${compact ? 'line-clamp-2 text-[0.8rem]' : 'text-[0.9rem]'} leading-snug text-[var(--muted)]`}>{projectDescription(project, lang)}</dd>
+      <dt>{labels.surface}</dt>
+      <dd className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--text)]">{caseSurface(project)}</dd>
+      <dt>{labels.stack}</dt>
+      <dd>
+        {compact ? (
+          <span className="block truncate font-mono text-[11px] text-[var(--muted)]">{project.tags.join(' · ')}</span>
+        ) : (
+          <span className="flex flex-wrap gap-2">
+            {project.tags.slice(0, 6).map((tag) => <TechIcon key={tag} name={tag} />)}
+          </span>
+        )}
+      </dd>
+      <dt>{labels.links}</dt>
+      <dd><CaseLinks project={project} lang={lang} size={compact ? 'sm' : 'md'} /></dd>
+    </dl>
+  );
+}
+
+function CaseFigure({ project, lang, live, eager }: { project: Project; lang: Lang; live: boolean; eager: boolean }) {
+  return (
+    <figure className="case-figure m-0">
+      <ArchitectureSketch project={project} live={live} />
+      {project.image && (
+        <span className="case-thumb" title="Screenshot">
+          <img src={project.image} alt={`${project.title} screenshot`} loading={eager ? 'eager' : 'lazy'} />
+        </span>
+      )}
+      <figcaption className="absolute left-2 bottom-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--faint)]">
+        {META_LABELS[lang].fig}
+      </figcaption>
+    </figure>
+  );
+}
+
+/* ---------- carousel ---------- */
 
 export function FeaturedProjectsCarousel({
   projects,
@@ -50,17 +181,19 @@ export function FeaturedProjectsCarousel({
 
   useEffect(() => {
     if (!root.current || !progress.current || featured.length < 2) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     const ctx = gsap.context(() => {
+      if (reduced) return;
       gsap.fromTo(
         '[data-active-slide] [data-slide-copy]',
         { opacity: 0, y: 18 },
         { opacity: 1, y: 0, stagger: 0.07, duration: 0.55, ease: 'power3.out' },
       );
       gsap.fromTo(
-        '[data-active-slide] img',
-        { scale: 1.06 },
-        { scale: 1, duration: 1.05, ease: 'power3.out' },
+        '[data-active-slide] .arch-node',
+        { opacity: 0 },
+        { opacity: 1, stagger: 0.08, duration: 0.4, ease: 'power2.out' },
       );
     }, root);
 
@@ -114,7 +247,10 @@ export function FeaturedProjectsCarousel({
 
       {pageMode && (
         <div data-section-head className="mb-8 grid gap-4 md:grid-cols-[0.7fr_1.3fr] md:items-end">
-          <h2 className="font-serif text-5xl leading-tight md:text-7xl">{title}</h2>
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--faint)]">§04 · CASE FILES</p>
+            <h2 className="mt-3 font-serif text-5xl leading-tight md:text-7xl">{title}</h2>
+          </div>
           <div>
             <p className="max-w-2xl text-lg text-[var(--muted)]">
               {intro ?? 'A navigable selection of distributed systems, cloud infrastructure labs, backend platforms and automation work.'}
@@ -125,12 +261,14 @@ export function FeaturedProjectsCarousel({
 
       {pageMode && (
         <div
-          className="relative min-h-[455px] overflow-hidden"
+          className="relative min-h-[600px] overflow-hidden md:min-h-[560px]"
           style={{ perspective: '1400px' }}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
+          onFocusCapture={() => setPaused(true)}
+          onBlurCapture={() => setPaused(false)}
         >
-          <div className="absolute inset-x-0 top-4 h-[460px]" style={{ transformStyle: 'preserve-3d' }}>
+          <div className="absolute inset-x-0 top-4 h-[500px]" style={{ transformStyle: 'preserve-3d' }}>
             {featured.map((project, index) => {
               const offset = offsetFor(index);
               const depth = Math.abs(offset);
@@ -146,7 +284,7 @@ export function FeaturedProjectsCarousel({
               return (
                 <article
                   key={project.slug}
-                  className="project-orbit-card panel absolute left-1/2 top-0 flex aspect-[4/5] w-[min(82vw,360px)] flex-col overflow-hidden rounded-lg transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:aspect-[16/10] md:w-[min(86vw,500px)]"
+                  className="project-orbit-card case-file panel absolute left-1/2 top-0 flex h-[510px] w-[min(86vw,360px)] flex-col overflow-hidden rounded-lg transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:h-[460px] md:w-[min(86vw,520px)]"
                   style={{
                     transform,
                     opacity: visible ? 1 : 0,
@@ -157,40 +295,41 @@ export function FeaturedProjectsCarousel({
                   <button
                     type="button"
                     onClick={(event) => isActive ? openProject(project.slug, event) : setActive(index)}
-                    className="group relative h-full overflow-hidden text-left"
+                    className="group absolute inset-0 z-0 text-left"
                     aria-label={isActive ? `Open ${project.title}` : `Focus ${project.title}`}
-                  >
-                    {project.image ? (
-                      <img src={project.image} alt={project.title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" loading={index === active ? 'eager' : 'lazy'} />
-                    ) : (
-                      <span className="absolute inset-0 grid place-items-center bg-[var(--panel-2)] font-serif text-7xl text-[var(--accent)]">{project.title[0]}</span>
-                    )}
-                    <span className="absolute inset-0 bg-[linear-gradient(90deg,var(--bg)_0%,color-mix(in_srgb,var(--bg)_97%,transparent)_34%,color-mix(in_srgb,var(--bg)_78%,transparent)_58%,transparent_88%)]" />
-                    <span className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/35 to-transparent" />
-                    <span className="absolute left-5 top-5 font-mono text-[11px] text-[var(--faint)]">
-                      {String(index + 1).padStart(2, '0')} / {String(featured.length).padStart(2, '0')}
-                    </span>
+                    tabIndex={isActive ? 0 : -1}
+                  />
+                  <CaseMarks />
 
-                    <span className="relative z-10 flex h-full w-[76%] flex-col justify-end p-6">
-                      <span className="font-mono text-xs capitalize text-[var(--faint)]">{formatDate(project.date)}</span>
-                      <span className="mt-3 block max-w-[13ch] overflow-hidden text-ellipsis whitespace-nowrap font-serif text-3xl leading-tight text-[var(--text)] md:max-w-[16ch]">{project.title}</span>
-                      <span className="mt-3 line-clamp-3 text-sm leading-relaxed text-[var(--muted)]">{projectDescription(project, lang)}</span>
-                      <span className="mt-5 flex flex-wrap gap-2">
-                        {project.tags.slice(0, 4).map((tag) => (
-                          <TechIcon key={tag} name={tag} />
-                        ))}
-                      </span>
-                      <span className="mt-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)] opacity-80 transition group-hover:translate-x-1 group-hover:opacity-100">
-                        {ui[lang].openCase} <ArrowRight size={14} />
+                  <div className="pointer-events-none relative z-10 flex h-full min-w-0 flex-col px-5 pb-5 pt-5 md:px-6">
+                    <CaseBand project={project} index={index} />
+
+                    <div className="mt-3 flex items-baseline justify-between gap-3">
+                      <h3 className="min-w-0 truncate font-serif text-2xl leading-tight text-[var(--text)] md:text-3xl">{shortTitle(project.title)}</h3>
+                      <span className="shrink-0 font-mono text-[10px] capitalize text-[var(--faint)]">{formatDate(project.date)}</span>
+                    </div>
+
+                    <div className="mt-3">
+                      <CaseFigure project={project} lang={lang} live={isActive} eager={index === active} />
+                    </div>
+
+                    <div className="mt-3 min-h-0 flex-1 overflow-hidden">
+                      <CaseMeta project={project} lang={lang} compact />
+                    </div>
+
+                    <span className="mt-3 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                      {ui[lang].openCase} <ArrowRight size={14} />
+                      <span className="ml-auto text-[var(--faint)]">
+                        {String(index + 1).padStart(2, '0')} / {String(featured.length).padStart(2, '0')}
                       </span>
                     </span>
-                  </button>
+                  </div>
                 </article>
               );
             })}
           </div>
 
-          <div className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-3">
+          <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-3">
             <button type="button" onClick={() => move(-1)} className="grid h-11 w-11 place-items-center rounded-lg border text-[var(--muted)] transition hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} aria-label="Previous project">
               <ArrowLeft size={18} />
             </button>
@@ -225,66 +364,46 @@ export function FeaturedProjectsCarousel({
           {featured.map((project, index) => (
             <article
               key={project.slug}
-              className={`relative min-w-full overflow-hidden ${pageMode ? 'h-full' : 'md:grid md:grid-cols-[1.08fr_0.92fr]'}`}
+              className="case-file relative min-w-full overflow-hidden md:grid md:grid-cols-[1.05fr_0.95fr]"
               data-active-slide={index === active ? true : undefined}
             >
-              <a href={`/projects/${project.slug}`} className={`relative block overflow-hidden bg-[var(--panel-2)] ${pageMode ? 'h-full min-h-[420px]' : 'min-h-[300px] md:min-h-[520px]'}`}>
-                {project.image ? (
-                  <img src={project.image} alt={project.title} className="h-full w-full object-cover" loading={index === 0 ? 'eager' : 'lazy'} />
-                ) : (
-                  <span className="grid h-full place-items-center font-serif text-7xl text-[var(--accent)]">{project.title[0]}</span>
-                )}
-                <span className="absolute inset-0 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_96%,transparent)_0%,color-mix(in_srgb,var(--bg)_82%,transparent)_42%,transparent_74%)]" />
-                <span className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/30 to-transparent" />
-                <div className="absolute bottom-5 left-5 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-white/35 px-3 py-1 font-serif text-sm text-white">
-                    {String(index + 1).padStart(2, '0')} / {String(featured.length).padStart(2, '0')}
-                  </span>
-                  <span className="rounded-full border border-white/35 px-3 py-1 font-serif text-sm capitalize text-white">
-                    {formatDate(project.date)}
-                  </span>
-                </div>
-              </a>
+              <CaseMarks />
 
-              <div className={`flex flex-col ${pageMode ? 'pointer-events-none absolute inset-y-0 left-0 z-10 w-full justify-center px-6 py-7 md:w-[58%] md:px-10 md:py-8' : 'min-h-[420px] p-6 md:p-9'}`}>
-                {!pageMode && <p data-slide-copy className="font-mono text-xs capitalize text-[var(--faint)]">{formatDate(project.date)}</p>}
-                <h3 data-slide-copy className={`max-w-xl font-serif text-3xl leading-[1.06] ${pageMode ? 'md:text-[clamp(2.2rem,3.2vw,3.6rem)]' : 'md:text-6xl'}`}>{project.title}</h3>
-                <p data-slide-copy className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--muted)] md:text-[0.95rem]">{projectDescription(project, lang)}</p>
+              <div className="flex min-w-0 flex-col justify-center gap-4 border-b p-5 md:border-b-0 md:border-r md:p-9" style={{ borderColor: 'var(--border)' }}>
+                <CaseBand project={project} index={index} />
+                <a href={`/projects/${project.slug}`} className="block" tabIndex={index === active ? 0 : -1} aria-label={`Open ${project.title}`}>
+                  <CaseFigure project={project} lang={lang} live={index === active} eager={index === 0} />
+                </a>
+              </div>
 
-                <div data-slide-copy className="mt-5 flex flex-wrap gap-2">
-                  {project.tags.slice(0, 6).map((tag) => <TechIcon key={tag} name={tag} />)}
+              <div className="flex min-h-[420px] min-w-0 flex-col p-6 md:p-9">
+                <p data-slide-copy className="font-mono text-xs capitalize text-[var(--faint)]">{formatDate(project.date)}</p>
+                <h3 data-slide-copy className="mt-2 max-w-xl font-serif text-3xl leading-[1.06] md:text-5xl">{project.title}</h3>
+
+                <div data-slide-copy className="mt-5">
+                  <CaseMeta project={project} lang={lang} />
                 </div>
 
-                <div data-slide-copy className="pointer-events-auto mt-8 flex flex-wrap items-center gap-3">
-                  <a href={`/projects/${project.slug}`} className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-medium text-white transition hover:-translate-y-0.5">
+                <div data-slide-copy className="mt-6 flex flex-wrap items-center gap-3">
+                  <a href={`/projects/${project.slug}`} tabIndex={index === active ? 0 : -1} className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-medium text-white transition hover:-translate-y-0.5">
                     {ui[lang].openCase} <ArrowRight size={17} />
                   </a>
-                  {project.github && (
-                    <a href={project.github} target="_blank" rel="noreferrer" className="grid h-11 w-11 place-items-center rounded-lg border text-[var(--muted)] hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} title="GitHub">
-                      <Github size={17} />
-                    </a>
-                  )}
-                  {project.demo && (
-                    <a href={project.demo} target="_blank" rel="noreferrer" className="grid h-11 w-11 place-items-center rounded-lg border text-[var(--muted)] hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} title="Demo">
-                      <ExternalLink size={17} />
-                    </a>
-                  )}
                 </div>
 
-                <div data-slide-copy className="pointer-events-auto mt-6 grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
+                <div data-slide-copy className="mt-auto grid gap-4 pt-6 md:grid-cols-[1fr_auto] md:items-center">
                   <div className="flex items-center gap-3">
-                    <span className="font-serif text-sm text-[var(--faint)]">{String(active + 1).padStart(2, '0')}</span>
+                    <span className="font-mono text-xs text-[var(--faint)]">{String(active + 1).padStart(2, '0')}</span>
                     <span className="h-px flex-1 overflow-hidden bg-[var(--border)]">
                       {index === active && <span ref={progress} className="block h-full w-full origin-left scale-x-0 bg-[var(--accent)]" />}
                     </span>
-                    <span className="font-serif text-sm text-[var(--faint)]">{String(featured.length).padStart(2, '0')}</span>
+                    <span className="font-mono text-xs text-[var(--faint)]">{String(featured.length).padStart(2, '0')}</span>
                   </div>
 
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => move(-1)} className="grid h-11 w-11 place-items-center rounded-lg border text-[var(--muted)] transition hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} aria-label="Proyecto anterior">
+                    <button type="button" onClick={() => move(-1)} className="grid h-11 w-11 place-items-center rounded-lg border text-[var(--muted)] transition hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} aria-label="Previous project">
                       <ArrowLeft size={18} />
                     </button>
-                    <button type="button" onClick={() => move(1)} className="grid h-11 w-11 place-items-center rounded-lg border text-[var(--muted)] transition hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} aria-label="Proyecto siguiente">
+                    <button type="button" onClick={() => move(1)} className="grid h-11 w-11 place-items-center rounded-lg border text-[var(--muted)] transition hover:text-[var(--accent)]" style={{ borderColor: 'var(--border)' }} aria-label="Next project">
                       <ArrowRight size={18} />
                     </button>
                   </div>

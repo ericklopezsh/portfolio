@@ -12,6 +12,7 @@ export interface Project {
   image?: string;
   github?: string;
   demo?: string;
+  gitlab?: string;
   html: string;
 }
 
@@ -101,6 +102,7 @@ export const projects: Project[] = Object.entries(projectFiles)
       image: asString(frontmatter.image) || undefined,
       github: asString(frontmatter.github) || undefined,
       demo: asString(frontmatter.demo) || undefined,
+      gitlab: asString(frontmatter.gitlab) || undefined,
       html,
     };
   })

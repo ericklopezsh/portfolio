@@ -1,0 +1,115 @@
+/* §04 · CASE FILES — project carousel slides + architecture sketch */
+
+.case-file {
+  position: relative;
+  background: var(--panel);
+}
+
+/* Registration crosshairs at the corners of a case file */
+.case-file .case-mark {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 3;
+  color: var(--blueprint);
+}
+.case-file .case-mark::before,
+.case-file .case-mark::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+.case-file .case-mark::before { left: 5px; top: 0; width: 1px; height: 11px; }
+.case-file .case-mark::after { top: 5px; left: 0; height: 1px; width: 11px; }
+.case-file .case-mark.tl { top: 5px; left: 5px; }
+.case-file .case-mark.tr { top: 5px; right: 5px; }
+.case-file .case-mark.bl { bottom: 5px; left: 5px; }
+.case-file .case-mark.br { bottom: 5px; right: 5px; }
+
+.case-band {
+  font-family: var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+  border-bottom: 1px solid var(--blueprint);
+  min-width: 0;
+}
+.case-band .case-status { color: var(--sev-ok); }
+.case-band .case-status[data-status="in-progress"] { color: var(--sev-high); }
+.case-band .case-status[data-status="shipped"] { color: var(--accent-2); }
+
+.case-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+.case-meta > dt,
+.case-meta > dd {
+  margin: 0;
+  padding: 0.38rem 0;
+  border-bottom: 1px dashed var(--border);
+  min-width: 0;
+}
+.case-meta > dt {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding-top: 0.5rem;
+}
+
+.case-figure {
+  position: relative;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel-2) 45%, var(--panel));
+}
+.case-figure .case-thumb {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 64px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--blueprint);
+  background: var(--panel-2);
+}
+.case-figure .case-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.75);
+}
+
+/* ---- Architecture sketch ---- */
+.arch-sketch {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--mono);
+}
+.arch-grid { fill: none; stroke: var(--border); stroke-width: 0.5; opacity: 0.55; }
+.arch-node { fill: var(--panel); stroke: var(--blueprint); stroke-width: 1.1; }
+.arch-node.is-inside { fill: color-mix(in srgb, var(--accent-2) 7%, var(--panel)); }
+.arch-label { fill: var(--text); font-size: 8.5px; }
+.arch-role { fill: var(--faint); font-size: 6.5px; letter-spacing: 0.14em; }
+.arch-ref { fill: var(--faint); font-size: 6px; }
+.arch-link { stroke: var(--blueprint); stroke-width: 1.1; }
+.arch-arrowhead { fill: var(--blueprint); }
+.arch-boundary { fill: none; stroke: var(--accent); stroke-width: 0.9; stroke-dasharray: 4 3; opacity: 0.8; }
+.arch-boundary-label { fill: var(--accent); font-size: 6.5px; letter-spacing: 0.14em; }
+
+.arch-sketch[data-live] .arch-link {
+  stroke-dasharray: 3 3;
+  animation: arch-flow 1.2s linear infinite;
+}
+
+@keyframes arch-flow {
+  to { stroke-dashoffset: -12; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-sketch[data-live] .arch-link { animation: none; stroke-dasharray: none; }
+}

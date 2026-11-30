@@ -204,6 +204,13 @@ export function Layout({ children, path, lang, setLang }: PropsWithChildren<{ pa
           </div>
         </div>
         <div className="container mt-8 font-mono text-xs text-[var(--faint)]">{ui[lang].footer}</div>
+        <p className="build-line container mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-4 font-mono text-[11px] tracking-[0.04em] text-[var(--faint)]" style={{ borderColor: 'color-mix(in srgb, var(--border) 70%, transparent)' }}>
+          <span>build <span className="text-[var(--muted)]">{__BUILD_SHA__}</span></span>
+          <span aria-hidden="true">·</span>
+          <time dateTime={__BUILD_DATE__}>{__BUILD_DATE__}</time>
+          <span aria-hidden="true">·</span>
+          <a href="/.well-known/security.txt">security.txt</a>
+        </p>
       </footer>}
     </>
   );
